@@ -1,20 +1,36 @@
 const router = require("express").Router();
 const Cylinder = require("../models/Cylinder");
 const Transaction = require("../models/Transaction");
+const Party = require("../models/Party");
 
 // PURCHASE (Receipt from Supplier)
 router.post("/purchase", async (req, res) => {
     try {
         const { party, cylinders, date, purchaseBillNo, purchaseBillDate, mfgDate } = req.body;
 
+        const supplier = await Party.findById(party);
+        let prefix = "SUP";
+        if (supplier) {
+            if (supplier.nickName) {
+                prefix = supplier.nickName.toUpperCase();
+            } else if (supplier.name) {
+                prefix = supplier.name.split(" ")[0].toUpperCase();
+            }
+        }
+
+        let uniqueCylinders = [];
+
         for (let num of cylinders) {
             let fillDate = mfgDate ? new Date(mfgDate) : new Date(date);
             let expiry = new Date(fillDate);
             expiry.setDate(expiry.getDate() + 90);
 
+            let cylinderId = num.includes('-') ? num : `${prefix}-${num}`;
+            uniqueCylinders.push(cylinderId);
+
             // Upsert cylinder logic -> if it already exists, update it, else create
             await Cylinder.findOneAndUpdate(
-                { cylinderId: num },
+                { cylinderId: cylinderId },
                 {
                     status: "FILLED",
                     holder: "COMPANY", // Currently in Company
@@ -29,7 +45,7 @@ router.post("/purchase", async (req, res) => {
         const transaction = await Transaction.create({ 
             type: "PURCHASE", 
             party, 
-            cylinders, 
+            cylinders: uniqueCylinders, 
             date,
             purchaseBillNo,
             purchaseBillDate

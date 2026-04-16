@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Users, ArrowRightLeft, FileText, Bell } from "lucide-react";
+import { LayoutDashboard, Users, ArrowRightLeft, FileText, Bell, History } from "lucide-react";
 
 const Sidebar = () => {
     return (
@@ -34,6 +34,12 @@ const Sidebar = () => {
                     <NavLink to="/alerts">
                         <Bell size={20} /> 
                         <span className="nav-text">Alerts</span>
+                    </NavLink>
+                </li>
+                <li>
+                    <NavLink to="/history">
+                        <History size={20} /> 
+                        <span className="nav-text">Timeline</span>
                     </NavLink>
                 </li>
             </ul>
