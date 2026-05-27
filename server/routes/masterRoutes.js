@@ -58,6 +58,33 @@ router.get("/item", async (req, res) => {
     }
 });
 
+router.put("/company/:id", async (req, res) => {
+    try {
+        const company = await Company.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        res.json(company);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+router.put("/party/:id", async (req, res) => {
+    try {
+        const party = await Party.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        res.json(party);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+router.put("/item/:id", async (req, res) => {
+    try {
+        const item = await Item.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        res.json(item);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
 // === ASSOCIATE MASTER ROUTES ===
 router.post("/associate", async (req, res) => {
     try {

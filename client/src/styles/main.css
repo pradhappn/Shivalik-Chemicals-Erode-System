@@ -120,6 +120,98 @@ html, body {
     border-left: 3px solid var(--primary);
 }
 
+.sub-menu {
+    list-style: none;
+    padding-left: 0;
+    margin: 8px 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sub-menu li a {
+    padding: 8px 20px;
+    font-size: 14px;
+    display: block;
+    color: var(--text-muted);
+    background: transparent;
+    border-left: 3px solid transparent;
+}
+
+.sub-menu li a:hover,
+.sub-menu li a.active {
+    background: rgba(0, 51, 102, 0.08);
+    color: var(--primary);
+    border-left-color: var(--primary);
+}
+
+.sub-item {
+    padding-left: 16px;
+}
+
+.transaction-nav {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+.transaction-tab {
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    background: var(--secondary);
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.transaction-tab:hover {
+    background: #e9eef4;
+    color: var(--primary);
+}
+
+.transaction-tab.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary-dark, #003366);
+}
+
+.transaction-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.transaction-form label {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.transaction-form select,
+.transaction-form input {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    width: 100%;
+    font-size: 14px;
+}
+
+.transaction-form button {
+    width: fit-content;
+    padding: 10px 20px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.transaction-form button:hover {
+    background: var(--primary-light);
+}
+
 /* Main Content */
 .main {
     flex: 1;
@@ -195,6 +287,56 @@ html, body {
     border: 1px solid var(--border);
     box-shadow: var(--card-shadow);
     margin-top: 16px;
+}
+
+/* Filter Controls */
+.filters {
+    padding: 16px;
+    background: var(--secondary);
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.filter-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.filter-input {
+    flex: 1;
+    min-width: 150px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    background: white;
+    color: var(--text);
+    font-family: "Inter", sans-serif;
+}
+
+.filter-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1);
+}
+
+.reset-button {
+    padding: 10px 20px;
+    background: var(--danger);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    font-family: "Inter", sans-serif;
+}
+
+.reset-button:hover {
+    background: #c82333;
 }
 
 table {
@@ -302,6 +444,57 @@ button:not(.active-tab) {
 button:not(.active-tab):hover {
     background: #e2e6ea;
     color: var(--text);
+}
+
+.primary-button {
+    background: #28a745; /* explicit green */
+    color: #fff;
+    border: 1px solid #28a745;
+    box-shadow: 0 2px 6px rgba(40,167,69,0.12);
+}
+
+.primary-button:hover {
+    background: #218838; /* darker on hover */
+}
+
+.secondary-button {
+    background: #f5f6f8;
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.secondary-button:hover {
+    background: #e9ecef;
+}
+
+.small-button {
+    padding: 8px 16px;
+    font-size: 13px;
+    border-radius: 4px;
+    min-width: 120px;
+}
+
+.entity-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.entity-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.entity-list li div {
+    word-break: break-word;
 }
 
 

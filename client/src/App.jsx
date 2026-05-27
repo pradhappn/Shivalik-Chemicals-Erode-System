@@ -12,7 +12,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/masters" element={<Masters />} />
-        <Route path="/transactions" element={<Transactions />} />
+        <Route path="/transactions/*" element={<Transactions />} />
         <Route path="/history" element={<CylinderHistory />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/alerts" element={<Alerts />} />
