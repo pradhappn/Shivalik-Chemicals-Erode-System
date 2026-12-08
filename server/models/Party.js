@@ -18,4 +18,7 @@ const partySchema = new mongoose.Schema({
     partyGroup: String // From Associate Masters
 }, { timestamps: true });
 
+// Active flag to enable Active/Inactive masters
+partySchema.add({ active: { type: Boolean, default: true } });
+
 module.exports = mongoose.model("Party", partySchema);

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/sidebar";
 import Header from "../components/header";
 import Card from "../components/card";
@@ -6,8 +7,9 @@ import "../styles/main.css";
 import axios from "axios";
 
 const Dashboard = () => {
+    const navigate = useNavigate();
     const [data, setData] = useState([]);
-    const [transactions, setTransactions] = useState([]);
+    const [selectedCard, setSelectedCard] = useState("ALL");
     const [filters, setFilters] = useState({
         type: "",
         party: "",
@@ -19,41 +21,54 @@ const Dashboard = () => {
     useEffect(() => {
         axios.get("/api/cylinder")
             .then(res => setData(res.data));
-
-        axios.get("/api/transaction")
-            .then(res => setTransactions(res.data));
     }, []);
 
     const today = new Date();
     const soon = data.filter(c => {
+        if (!c.expiryDate) return false;
         const expiry = new Date(c.expiryDate);
         const diff = (expiry - today) / (1000 * 60 * 60 * 24);
         return diff > 0 && diff < 15;
     }).length;
 
-    // Filter transactions based on filter criteria
-    const filteredTransactions = transactions.filter(t => {
-        const matchType = !filters.type || t.type?.toLowerCase().includes(filters.type.toLowerCase());
-        const matchParty = !filters.party || (t.party?.name || t.party || "").toLowerCase().includes(filters.party.toLowerCase());
-        
-        const cylinderStr = t.cylinders?.join(", ") || "";
-        const matchCylinder = !filters.cylinder || cylinderStr.toLowerCase().includes(filters.cylinder.toLowerCase());
-        
+    const partyOptions = Array.from(new Set(data.map(c => c.party?.name).filter(Boolean)));
+    const cylinderOptions = Array.from(new Set(data.map(c => c.cylinderId).filter(Boolean)));
+
+    const getSelectedFilter = (cylinder) => {
+        if (selectedCard === "FILLED") return cylinder.status === "FILLED";
+        if (selectedCard === "EMPTY") return cylinder.status === "EMPTY";
+        if (selectedCard === "EXPIRING") {
+            if (!cylinder.expiryDate) return false;
+            const expiry = new Date(cylinder.expiryDate);
+            const diff = (expiry - today) / (1000 * 60 * 60 * 24);
+            return diff > 0 && diff < 15;
+        }
+        return true;
+    };
+
+    const filteredCylinders = data.filter(c => {
+        const matchSelected = getSelectedFilter(c);
+        const matchType = !filters.type || [c.status, c.holder, c.item?.name].some(value =>
+            value?.toString().toLowerCase().includes(filters.type.toLowerCase())
+        );
+        const matchParty = !filters.party || (c.party?.name || "").toLowerCase().includes(filters.party.toLowerCase());
+        const matchCylinder = !filters.cylinder || c.cylinderId?.toLowerCase().includes(filters.cylinder.toLowerCase());
+
         let matchDate = true;
         if (filters.dateFrom || filters.dateTo) {
-            const txDate = new Date(t.date);
-            if (filters.dateFrom) {
+            const expiryDate = c.expiryDate ? new Date(c.expiryDate) : null;
+            if (filters.dateFrom && expiryDate) {
                 const fromDate = new Date(filters.dateFrom);
-                matchDate = matchDate && txDate >= fromDate;
+                matchDate = matchDate && expiryDate >= fromDate;
             }
-            if (filters.dateTo) {
+            if (filters.dateTo && expiryDate) {
                 const toDate = new Date(filters.dateTo);
                 toDate.setHours(23, 59, 59, 999);
-                matchDate = matchDate && txDate <= toDate;
+                matchDate = matchDate && expiryDate <= toDate;
             }
         }
 
-        return matchType && matchParty && matchCylinder && matchDate;
+        return matchSelected && matchType && matchParty && matchCylinder && matchDate;
     });
 
     const handleFilterChange = (e) => {
@@ -80,17 +95,37 @@ const Dashboard = () => {
             <div className="main">
                 <Header title="Dashboard" />
 
+                <div className="dashboard-actions" style={{ marginBottom: '20px' }}>
+                    <button className="primary-button" onClick={() => navigate('/masters')}>
+                        Add Party Master
+                    </button>
+                </div>
+
                 <div className="cards">
-                    <Card title="Total Cylinders" value={data.length} />
-                    <Card 
-                        title="Filled" 
-                        value={data.filter(c => c.status === "FILLED").length} 
+                    <Card
+                        title="Total Cylinders"
+                        value={data.length}
+                        onClick={() => setSelectedCard("ALL")}
+                        active={selectedCard === "ALL"}
                     />
-                    <Card 
-                        title="Empty" 
-                        value={data.filter(c => c.status === "EMPTY").length} 
+                    <Card
+                        title="Filled"
+                        value={data.filter(c => c.status === "FILLED").length}
+                        onClick={() => setSelectedCard("FILLED")}
+                        active={selectedCard === "FILLED"}
                     />
-                    <Card title="Expiring Soon" value={soon} />
+                    <Card
+                        title="Empty"
+                        value={data.filter(c => c.status === "EMPTY").length}
+                        onClick={() => setSelectedCard("EMPTY")}
+                        active={selectedCard === "EMPTY"}
+                    />
+                    <Card
+                        title="Expiring Soon"
+                        value={soon}
+                        onClick={() => setSelectedCard("EXPIRING")}
+                        active={selectedCard === "EXPIRING"}
+                    />
                 </div>
 
                 <div className="table">
@@ -99,7 +134,7 @@ const Dashboard = () => {
                             <input
                                 type="text"
                                 name="type"
-                                placeholder="Search by Type..."
+                                placeholder="Search by status/item..."
                                 value={filters.type}
                                 onChange={handleFilterChange}
                                 className="filter-input"
@@ -108,6 +143,7 @@ const Dashboard = () => {
                                 type="text"
                                 name="party"
                                 placeholder="Search by Party..."
+                                list="party-options"
                                 value={filters.party}
                                 onChange={handleFilterChange}
                                 className="filter-input"
@@ -115,7 +151,8 @@ const Dashboard = () => {
                             <input
                                 type="text"
                                 name="cylinder"
-                                placeholder="Search by Cylinder..."
+                                placeholder="Search by Cylinder ID..."
+                                list="cylinder-options"
                                 value={filters.cylinder}
                                 onChange={handleFilterChange}
                                 className="filter-input"
@@ -139,29 +176,39 @@ const Dashboard = () => {
                             </button>
                         </div>
                     </div>
+                    <datalist id="party-options">
+                        {partyOptions.map(name => (
+                            <option key={name} value={name} />
+                        ))}
+                    </datalist>
+                    <datalist id="cylinder-options">
+                        {cylinderOptions.map(id => (
+                            <option key={id} value={id} />
+                        ))}
+                    </datalist>
                     <table>
                         <thead>
                             <tr>
-                                <th>Type</th>
+                                <th>Cylinder ID</th>
+                                <th>Status</th>
                                 <th>Party</th>
-                                <th>Cylinders</th>
-                                <th>Date</th>
+                                <th>Expiry Date</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredTransactions.length > 0 ? (
-                                filteredTransactions.map((t) => (
-                                    <tr key={t._id}>
-                                        <td>{t.type}</td>
-                                        <td>{t.party?.name || t.party || "N/A"}</td>
-                                        <td>{t.cylinders?.join(", ")}</td>
-                                        <td>{new Date(t.date).toLocaleDateString()}</td>
+                            {filteredCylinders.length > 0 ? (
+                                filteredCylinders.map((c) => (
+                                    <tr key={c._id}>
+                                        <td>{c.cylinderId}</td>
+                                        <td>{c.status}</td>
+                                        <td>{c.party?.name || "N/A"}</td>
+                                        <td>{c.expiryDate ? new Date(c.expiryDate).toLocaleDateString() : "-"}</td>
                                     </tr>
                                 ))
                             ) : (
                                 <tr>
                                     <td colSpan="4" style={{ textAlign: "center", padding: "20px" }}>
-                                        No transactions found
+                                        No cylinders found
                                     </td>
                                 </tr>
                             )}

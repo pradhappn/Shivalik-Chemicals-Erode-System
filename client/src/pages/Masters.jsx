@@ -38,6 +38,7 @@ const Masters = () => {
     });
     const [parties, setParties] = useState([]);
     const [editingPartyId, setEditingPartyId] = useState(null);
+    const [showPartyModal, setShowPartyModal] = useState(false);
 
     // Item Form State
     const [itemForm, setItemForm] = useState({
@@ -113,6 +114,8 @@ const Masters = () => {
             fetchParties();
         } catch (err) {
             alert("Error saving party");
+        } finally {
+            setShowPartyModal(false);
         }
     };
 
@@ -166,6 +169,40 @@ const Masters = () => {
             email: party.email || ""
         });
         setEditingPartyId(party._id);
+        setShowPartyModal(true);
+    };
+
+    const closePartyModal = () => {
+        setShowPartyModal(false);
+        setEditingPartyId(null);
+        resetPartyForm();
+    };
+
+    useEffect(() => {
+        const body = document.body;
+        const html = document.documentElement;
+
+        if (showPartyModal) {
+            body.style.overflow = "hidden";
+            html.style.overflow = "hidden";
+        } else {
+            body.style.overflow = "auto";
+            html.style.overflow = "auto";
+        }
+
+        return () => {
+            body.style.overflow = "auto";
+            html.style.overflow = "auto";
+        };
+    }, [showPartyModal]);
+
+    const handlePartyToggleActive = async (party) => {
+        try {
+            await axios.put(`/api/master/party/${party._id}`, { active: party.active === false ? true : false });
+            fetchParties();
+        } catch (err) {
+            alert("Error updating party status");
+        }
     };
 
     const handleItemEdit = (item) => {
@@ -181,7 +218,7 @@ const Masters = () => {
     return (
         <div className="container">
             <Sidebar />
-            <div className="main">
+            <div className={showPartyModal ? "main modal-open" : "main"}>
                 <Header title="Masters" />
                 
                 <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
@@ -243,6 +280,7 @@ const Masters = () => {
                 {activeTab === "party" && (
                     <div className="card">
                         <h3>Party Master (Supplier & Customer Address Book)</h3>
+                        <div className="section-divider" />
                         <form onSubmit={handlePartySubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                             <input placeholder="Party Name" required value={partyForm.name} onChange={e => setPartyForm({...partyForm, name: e.target.value})} />
                             <select value={partyForm.type} onChange={e => setPartyForm({...partyForm, type: e.target.value})}>
@@ -262,7 +300,7 @@ const Masters = () => {
                             <input placeholder="WhatsApp No" value={partyForm.whatsappNo} onChange={e => setPartyForm({...partyForm, whatsappNo: e.target.value})} />
                             <input placeholder="Secondary Contact No 2" value={partyForm.contactNo2} onChange={e => setPartyForm({...partyForm, contactNo2: e.target.value})} />
                             <div style={{gridColumn: 'span 2', display: 'flex', gap: '10px', justifyContent: 'flex-end'}}>
-                                <button type="submit" className="primary-button small-button">{editingPartyId ? "Update Party" : "Save Party"}</button>
+                                <button type="submit" className="primary-button small-button save-party-button">{editingPartyId ? "Update Party" : "Save Party"}</button>
                                 {editingPartyId && (
                                     <button type="button" className="secondary-button small-button" onClick={resetPartyForm}>Cancel</button>
                                 )}
@@ -287,14 +325,71 @@ const Masters = () => {
                         <h4 style={{marginTop: '20px'}}>Existing Parties</h4>
                         <ul className="entity-list">
                             {parties.map(p => (
-                                <li key={p._id}>
+                                <li key={p._id} className={`party-item ${p.type.toLowerCase()} ${p.active === false ? 'inactive-party' : ''}`}>
                                     <div>
-                                        <strong>{p.name} ({p.type})</strong> - {p.city_district} - Ph: {p.contactNo}
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                            <strong>{p.name}</strong>
+                                            <span className={`party-badge ${p.type.toLowerCase()}`}>{p.type}</span>
+                                            <span className={`party-status ${p.active === false ? 'inactive' : 'active'}`}>
+                                                {p.active === false ? 'Inactive' : 'Active'}
+                                            </span>
+                                            {p.active === false && (
+                                                <span className="party-inactive-icon" title="Inactive party">⛔</span>
+                                            )}
+                                        </div>
+                                        <div>{p.city_district || "No city/district"} - Ph: {p.contactNo || "N/A"}</div>
                                     </div>
-                                    <button type="button" className="secondary-button small-button" onClick={() => handlePartyEdit(p)}>Edit</button>
+                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                        <button
+                                            type="button"
+                                            className="secondary-button small-button icon-button-sm"
+                                            onClick={(e) => { e.stopPropagation(); handlePartyEdit(p); }}
+                                            title="Edit party"
+                                        >
+                                            ✎
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="secondary-button small-button icon-button-sm"
+                                            onClick={(e) => { e.stopPropagation(); handlePartyToggleActive(p); }}
+                                            title={p.active === false ? 'Activate party' : 'Deactivate party'}
+                                        >
+                                            🗑
+                                        </button>
+                                    </div>
                                 </li>
                             ))}
                         </ul>
+                        {showPartyModal && (
+                            <div className="modal-backdrop" onClick={closePartyModal}>
+                                <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+                                    <h3>Edit Party</h3>
+                                    <form onSubmit={handlePartySubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                                        <input placeholder="Party Name" required value={partyForm.name} onChange={e => setPartyForm({...partyForm, name: e.target.value})} />
+                                        <select value={partyForm.type} onChange={e => setPartyForm({...partyForm, type: e.target.value})}>
+                                            <option value="CUSTOMER">Customer</option>
+                                            <option value="SUPPLIER">Supplier</option>
+                                        </select>
+                                        <input placeholder="Nick Name (For Prefix)" value={partyForm.nickName} onChange={e => setPartyForm({...partyForm, nickName: e.target.value})} />
+                                        <input placeholder="GSTIN" value={partyForm.GSTIN} onChange={e => setPartyForm({...partyForm, GSTIN: e.target.value})} />
+                                        <textarea placeholder="Communication Address" style={{gridColumn: 'span 2'}} value={partyForm.address} onChange={e => setPartyForm({...partyForm, address: e.target.value})} />
+                                        <input list="location-options" placeholder="Location" value={partyForm.location} onChange={e => setPartyForm({...partyForm, location: e.target.value})} />
+                                        <input list="party-district-options" placeholder="City / District" value={partyForm.city_district} onChange={e => setPartyForm({...partyForm, city_district: e.target.value})} />
+                                        <input list="state-options" placeholder="State" value={partyForm.state} onChange={e => setPartyForm({...partyForm, state: e.target.value})} />
+                                        <input placeholder="Pincode" value={partyForm.pincode} onChange={e => setPartyForm({...partyForm, pincode: e.target.value})} />
+                                        <input placeholder="Contact Person" value={partyForm.contactPerson} onChange={e => setPartyForm({...partyForm, contactPerson: e.target.value})} />
+                                        <input placeholder="Email" value={partyForm.email} onChange={e => setPartyForm({...partyForm, email: e.target.value})} />
+                                        <input placeholder="Primary Contact No" value={partyForm.contactNo} onChange={e => setPartyForm({...partyForm, contactNo: e.target.value})} />
+                                        <input placeholder="WhatsApp No" value={partyForm.whatsappNo} onChange={e => setPartyForm({...partyForm, whatsappNo: e.target.value})} />
+                                        <input placeholder="Secondary Contact No 2" value={partyForm.contactNo2} onChange={e => setPartyForm({...partyForm, contactNo2: e.target.value})} />
+                                        <div style={{gridColumn: 'span 2', display: 'flex', gap: '10px', justifyContent: 'flex-end'}}>
+                                            <button type="submit" className="primary-button small-button save-party-button">Save</button>
+                                            <button type="button" className="secondary-button small-button" onClick={closePartyModal}>Cancel</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
 
